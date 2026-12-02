@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instaclone</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fafafa;color:#262626}
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #dbdbdb}
+.bar{max-width:935px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+.logo{font-family:"Brush Script MT",cursive;font-size:30px}
+.up{cursor:pointer;background:#0095f6;color:#fff;padding:7px 14px;border-radius:8px;font-size:14px;font-weight:600}
+main{max-width:935px;margin:20px auto;display:flex;gap:30px;padding:0 12px}
+.feed{flex:1;max-width:470px;margin:0 auto}
+.stories{display:flex;gap:14px;overflow-x:auto;padding:8px 0 18px}
+.story{text-align:center;font-size:12px;flex:0 0 auto;width:68px;overflow:hidden;text-overflow:ellipsis}
+.ring{width:64px;height:64px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}
+.ring img{width:100%;height:100%;border-radius:50%;border:2px solid #fff;object-fit:cover}
+.post{background:#fff;border:1px solid #dbdbdb;border-radius:8px;margin-bottom:22px}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 12px;font-weight:600;font-size:14px}
+.ph img{width:32px;height:32px;border-radius:50%}
+.pic{width:100%;display:block;aspect-ratio:1;object-fit:cover;background:#eee;cursor:pointer}
+.acts{display:flex;gap:6px;padding:8px 10px 0}
+.acts button{background:none;border:0;font-size:24px;cursor:pointer}
+.acts .sv{margin-left:auto}
+.on{color:#ed4956}
+.lk,.cap,.cm{padding:4px 14px;font-size:14px}
+.lk{font-weight:600}
+.cm div{margin:2px 0}
+form{display:flex;border-top:1px solid #efefef;margin-top:8px}
+form input{flex:1;border:0;padding:12px 14px;font-size:14px;outline:0}
+form button{border:0;background:none;color:#0095f6;font-weight:600;padding:0 14px;cursor:pointer}
+aside{width:290px;padding-top:10px;font-size:14px}
+.me,.sg{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.me img{width:56px;height:56px;border-radius:50%}
+.sg img{width:36px;height:36px;border-radius:50%}
+.sg a{margin-left:auto;color:#0095f6;font-weight:600;cursor:pointer}
+.muted{color:#8e8e8e;font-size:13px}
+@media(max-width:860px){aside{display:none}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <span class="logo">Instaclone</span>
+  <label class="up">+ New Post<input id="file" type="file" accept="image/*" hidden></label>
+</div></header>
+
+<main>
+  <section class="feed">
+    <div class="stories" id="stories"></div>
+    <div id="feed"></div>
+  </section>
+  <aside>
+    <div class="me"><img src="https://i.pravatar.cc/112?u=me" alt=""><div><b>your_username</b><div class="muted">Your Name</div></div></div>
+    <p class="muted" style="margin-bottom:12px"><b>Suggestions for you</b></p>
+    <div id="sugg"></div>
+  </aside>
+</main>
+
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='instaclone_posts_v1';
+const users=['travel_diaries','foodie.love','nature_clicks','urban.lens','pixel_paws','sky_chaser'];
+const caps=['Chasing sunsets','Sunday brunch vibes','Into the wild','City lights at night'];
+let posts=[];
+try{posts=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+if(!posts.length){
+  posts=caps.map((c,i)=>({id:i+1,user:users[i],img:'https://picsum.photos/seed/'+users[i]+'/600/600',cap:c,likes:120+i*53,liked:false,saved:false,comments:[{u:'sam_k',t:'Amazing shot!'}]}));
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(posts))}catch(e){}};
+const av=u=>'https://i.pravatar.cc/64?u='+encodeURIComponent(u);
+const feed=document.getElementById('feed');
+
+document.getElementById('stories').innerHTML=users.map(u=>
+  `<div class="story"><div class="ring"><img src="${av(u)}" alt=""></div>${esc(u)}</div>`).join('');
+document.getElementById('sugg').innerHTML=users.slice(2).map(u=>
+  `<div class="sg"><img src="${av(u)}" alt=""><b>${esc(u)}</b><a>Follow</a></div>`).join('');
+
+function render(){
+  feed.innerHTML=posts.map(p=>`
+  <article class="post">
+    <div class="ph"><img src="${av(p.user)}" alt="">${esc(p.user)}</div>
+    <img class="pic" src="${p.img}" data-id="${p.id}" alt="">
+    <div class="acts">
+      <button data-a="like" data-id="${p.id}" class="${p.liked?'on':''}">${p.liked?'&#9829;':'&#9825;'}</button>
+      <button data-a="cmt" data-id="${p.id}">&#128172;</button>
+      <button data-a="save" data-id="${p.id}" class="sv">${p.saved?'&#9733;':'&#9734;'}</button>
+    </div>
+    <div class="lk">${p.likes} likes</div>
+    <div class="cap"><b>${esc(p.user)}</b> ${esc(p.cap)}</div>
+    <div class="cm">${p.comments.map(c=>`<div><b>${esc(c.u)}</b> ${esc(c.t)}</div>`).join('')}</div>
+    <form data-id="${p.id}"><input placeholder="Add a comment..." maxlength="200"><button>Post</button></form>
+  </article>`).join('');
+}
+const find=id=>posts.find(p=>p.id==id);
+function like(p){p.liked=!p.liked;p.likes+=p.liked?1:-1;}
+
+feed.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]'); if(!b)return;
+  const p=find(b.dataset.id);
+  if(b.dataset.a==='like')like(p);
+  if(b.dataset.a==='save')p.saved=!p.saved;
+  if(b.dataset.a==='cmt'){b.closest('article').querySelector('form input').focus();return;}
+  save();render();
+});
+feed.addEventListener('dblclick',e=>{
+  if(!e.target.classList.contains('pic'))return;
+  const p=find(e.target.dataset.id);
+  if(!p.liked){like(p);save();render();}
+});
+feed.addEventListener('submit',e=>{
+  e.preventDefault();
+  const i=e.target.querySelector('input'),t=i.value.trim();
+  if(!t)return;
+  find(e.target.dataset.id).comments.push({u:'you',t});
+  save();render();
+});
+
+document.getElementById('file').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const s=Math.min(1,600/Math.max(im.width,im.height));
+      const c=document.createElement('canvas');
+      c.width=im.width*s;c.height=im.height*s;
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      const cap=prompt('Write a caption:')||'';
+      posts.unshift({id:Date.now(),user:'your_username',img:c.toDataURL('image/jpeg',.8),cap,likes:0,liked:false,saved:false,comments:[]});
+      save();render();window.scrollTo(0,0);
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+  e.target.value='';
+});
+render();
+</script>
+</body>
+</html>
